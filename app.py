@@ -1,12 +1,13 @@
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
+from database import db
+from models.user import User
 
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'MY_SECRET_KEY'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
 
-db = SQLAlchemy(app)
+db.init_app(app)
 
 @app.route('/', methods = ['GET'])
 def hello_world():
