@@ -62,6 +62,21 @@ def read_user(user_id):
 
     return jsonify({"message": "usuário não encontrado."}), 404
 
+@app.route("/user/<int:user_id>", methods = ["PUT"])
+@login_required
+def update_user(user_id):
+    user = User.query.get(user_id)
+    data = request.json
+    password = data.get("password")
+
+    if user and password:
+        user.password = password
+        db.session.commit()
+        return jsonify({"message": "usuário atualizado com sucesso"})
+
+    return jsonify({"message": "dados não encontrados."}), 404
+
+
 @app.route('/', methods = ['GET'])
 def hello_world():
     return 'Hello World'
