@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify
 from database import db
 from models.user import User
-from flask_login import LoginManager, login_user
+from flask_login import LoginManager, login_user, logout_user, login_required
 
 
 app = Flask(__name__)
@@ -31,6 +31,26 @@ def login():
             return jsonify({'message': 'Autenticação realizada com sucesso'})
 
     return jsonify({'message': 'credenciais inválidas'}), 400
+
+@app.route("/logout", methods = ["GET"])
+@login_required
+def logout():
+    logout_user()
+    return jsonify({"message": "logout realizado com sucesso!"})
+
+@app.route("/user", methods = ['POST'])
+def create_user():
+    data = request.json
+    username = data.get("username")
+    password = data.get("password")
+
+    if username and password:
+        user = User(username = username, password = password)
+        db.session.add(user)
+        db.session.commit()
+        return jsonify({"message": "usuário cadastrado com sucesso"})
+    
+    return jsonify({"message": "dados inválidos"}), 401
 
 @app.route('/', methods = ['GET'])
 def hello_world():
