@@ -52,6 +52,16 @@ def create_user():
     
     return jsonify({"message": "dados inválidos"}), 401
 
+@app.route("/user/<int:user_id>", methods = ["GET"])
+@login_required
+def read_user(user_id):
+    user = User.query.get(user_id)
+
+    if user:
+        return {"username": user.username}
+
+    return jsonify({"message": "usuário não encontrado."}), 404
+
 @app.route('/', methods = ['GET'])
 def hello_world():
     return 'Hello World'
