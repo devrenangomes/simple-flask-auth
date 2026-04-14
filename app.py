@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify
 from database import db
 from models.user import User
-from flask_login import LoginManager, login_user, logout_user, login_required
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 
 
 app = Flask(__name__)
@@ -76,6 +76,20 @@ def update_user(user_id):
 
     return jsonify({"message": "dados não encontrados."}), 404
 
+@app.route("/user/<int:user_id>", methods = ["DELETE"])
+@login_required
+def delete_user(user_id):
+    user = User.query.get(user_id) 
+
+    if user_id == current_user.id:
+        return jsonify({"message": "deleção não permitida"}), 403
+    
+    if user:
+        db.session.delete(user)
+        db.session.commit()
+        return jsonify({"message": "usuário deletado com sucesso"})
+
+    return jsonify({"message": "usuário não encontrado."}), 404
 
 @app.route('/', methods = ['GET'])
 def hello_world():
