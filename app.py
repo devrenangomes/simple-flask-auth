@@ -6,7 +6,7 @@ from flask import Flask, request, jsonify
 from database import db
 from models.user import User
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
-
+import bcrypt
 
 # ──────────────────────────────────────────────
 #  Configuração da aplicação
@@ -18,7 +18,7 @@ app = Flask(__name__)
 app.config['SECRET_KEY'] = 'MY_SECRET_KEY'
 
 # URI do banco de dados SQLite (arquivo gerado automaticamente na pasta instance/)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///database.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://admin:admin123@127.0.0.1:3306/flask-crud'
 
 
 # ──────────────────────────────────────────────
@@ -59,7 +59,7 @@ def login():
         user = User.query.filter_by(username=username).first()
 
         # Verifica se o usuário existe e se a senha confere
-        if user and user.password == password:
+        if user and bcrypt.checkpw(str.encode(password), str.encode(user.password)):
             login_user(user)
             return jsonify({'message': 'Autenticação realizada com sucesso'})
 
@@ -89,7 +89,8 @@ def create_user():
     password = data.get("password")
 
     if username and password:
-        user = User(username=username, password=password)
+        hashed_password = bcrypt.hashpw(str.encode(password), bcrypt.gensalt())
+        user = User(username = username, password = hashed_password)
         db.session.add(user)
         db.session.commit()
         return jsonify({"message": "usuário cadastrado com sucesso"})
@@ -116,6 +117,10 @@ def update_user(user_id):
     Atualiza a senha de um usuário pelo ID. Requer autenticação.
     Espera um JSON com o campo: { "password": "..." }
     """
+
+    if user_id != current_user.id and current_user.role == "user":
+        return jsonify({"message": "operação não permitida"}), 403
+    
     user = User.query.get(user_id)
     data = request.json
     password = data.get("password")
@@ -141,7 +146,7 @@ def delete_user(user_id):
     if user_id == current_user.id:
         return jsonify({"message": "deleção não permitida"}), 403
 
-    if user:
+    if user and current_user.role == "admin":
         db.session.delete(user)
         db.session.commit()
         return jsonify({"message": "usuário deletado com sucesso"})
